@@ -30,7 +30,7 @@ public class BLocationManager extends BlackManager<IBLocationManagerService> {
     }
 
     public static boolean isFakeLocationEnable() {
-        return get().getPattern(BActivityThread.getUserId(), BActivityThread.getAppPackageName()) != CLOSE_MODE;
+        return false; // Ayna: sahte konum özelliği kaldırıldı, klonlar gerçek konumu görür
     }
 
     public static void disableFakeLocation(int userId,String pkg){

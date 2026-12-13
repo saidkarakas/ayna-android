@@ -1,7 +1,5 @@
 pluginManagement {
     repositories {
-        maven { url "https://www.jitpack.io" }
-
         google()
         google {
             content {
@@ -17,9 +15,16 @@ pluginManagement {
 dependencyResolutionManagement {
     repositoriesMode.set(RepositoriesMode.FAIL_ON_PROJECT_REPOS)
     repositories {
-        maven { url "https://www.jitpack.io" }
         google()
         mavenCentral()
+        // JitPack en sonda ve yalnızca GitHub/Gitee paketleri için (tedarik zinciri riski)
+        maven {
+            url "https://www.jitpack.io"
+            content {
+                includeGroupByRegex("com\\.github\\..*")
+                includeGroupByRegex("com\\.gitee\\..*")
+            }
+        }
     }
 }
 

@@ -35,8 +35,4 @@ public abstract class ClientConfiguration {
         return false;
     }
 
-    
-    public String getLogSenderChatId() {
-        return null; // Ayna: dışarıya otomatik log gönderimi kapalı (LogSender Aşama 3'te silinecek)
-    }
 }
