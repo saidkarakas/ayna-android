@@ -29,3 +29,6 @@ local.properties
 *.keystore
 keystore.properties
 lisanslar.csv
+
+# APK'lar repoya girmez
+*.apk
