@@ -3,7 +3,6 @@ package com.karakas.ayna
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
-import android.net.Uri
 import android.os.Bundle
 import android.widget.Toast
 import androidx.activity.ComponentActivity
@@ -86,16 +85,31 @@ import kotlinx.coroutines.withContext
 const val DESTEK_WHATSAPP = "905000000000" // destek numarası (ülke koduyla, + olmadan)
 
 class MainActivity : ComponentActivity() {
+    private var lisans by mutableStateOf<LisansDurumu?>(null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         val depo = KopyaDeposu(applicationContext)
         setContent {
             AynaTema {
                 Surface(Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-                    AynaUygulama(depo)
+                    when (val l = lisans) {
+                        is LisansDurumu.Gecerli -> {
+                            AynaUygulama(depo)
+                            LisansUyarilari(l)
+                        }
+                        is LisansDurumu.Gecersiz -> LisansEkrani(l) { lisans = Lisans.durum(this) }
+                        null -> {}
+                    }
                 }
             }
         }
+    }
+
+    // Uygulama arka plandan dönünce de bakılsın: süre açıkken dolabilir
+    override fun onResume() {
+        super.onResume()
+        lisans = Lisans.durum(this)
     }
 }
 
@@ -400,6 +414,13 @@ fun HakkindaEkrani(onGeri: () -> Unit, onLisanslar: () -> Unit) {
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
+                val lisans = remember { Lisans.durum(ctx) }
+                Text(
+                    "Cihaz kodu: ${Lisans.cihazKodu(ctx)}" +
+                        if (lisans is LisansDurumu.Gecerli) "\nLisans ${Lisans.tarih(lisans.bitisGunu)} tarihine kadar geçerli" else "",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
                 Spacer(Modifier.height(16.dp))
                 Text(
                     "Ayna'nın kendi kodu internete bağlanmaz ve hiçbir veriyi otomatik göndermez. " +
@@ -423,8 +444,7 @@ fun HakkindaEkrani(onGeri: () -> Unit, onLisanslar: () -> Unit) {
                 headlineContent = { Text("WhatsApp destek") },
                 leadingContent = { Icon(Icons.Filled.Phone, null) },
                 modifier = Modifier.clickable {
-                    val mesaj = Uri.encode("Merhaba, Ayna uygulamasından yazıyorum. (Sürüm ${BuildConfig.VERSION_NAME})")
-                    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://wa.me/$DESTEK_WHATSAPP?text=$mesaj"))) }
+                    whatsappAc(ctx, "Merhaba, Ayna uygulamasından yazıyorum. (Sürüm ${BuildConfig.VERSION_NAME}, cihaz kodu ${Lisans.cihazKodu(ctx)})")
                 }
             )
             ListItem(

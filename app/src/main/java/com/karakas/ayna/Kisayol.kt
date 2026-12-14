@@ -42,9 +42,9 @@ class KisayolActivity : ComponentActivity() {
         val paket = intent.getStringExtra(Kisayol.PAKET)
         val depo = KopyaDeposu(applicationContext)
         lifecycleScope.launch {
-            // TODO Aşama 5: önce lisans kontrolü
-            // Yalnızca gerçekten var olan kopyalar açılır (dışarıdan gelen niyetlere güvenme)
-            val kopya = depo.bul(id)?.takeIf { it.paket == paket }
+            // Lisans yoksa ya da bittiyse Ayna'yı (lisans ekranını) aç.
+            // Yalnızca gerçekten var olan kopyalar açılır (dışarıdan gelen niyetlere güvenme).
+            val kopya = depo.bul(id)?.takeIf { it.paket == paket && Lisans.durum(this@KisayolActivity) is LisansDurumu.Gecerli }
             if (kopya == null || !depo.ac(kopya)) {
                 startActivity(Intent(this@KisayolActivity, MainActivity::class.java))
             }

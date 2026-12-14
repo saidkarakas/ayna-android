@@ -22,3 +22,10 @@
 .cxx
 local.properties
 /app/release/
+
+# Ayna: gizli dosyalar asla repoya girmez
+*.pem
+*.jks
+*.keystore
+keystore.properties
+lisanslar.csv
