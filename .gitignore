@@ -32,3 +32,5 @@ lisanslar.csv
 
 # APK'lar repoya girmez
 *.apk
+.hyperframes/
+*.mp4
