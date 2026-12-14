@@ -114,6 +114,44 @@ def lisans_uret(anahtar, cihaz_kodu: str, bitis: dt.date) -> str:
     return grupla(b32_yaz(yuk + imza))
 
 
+def bugun_utc() -> dt.date:
+    return dt.datetime.now(dt.timezone.utc).date()
+
+
+def cihaz_kodunu_dogrula(girdi: str) -> str:
+    """Temizlenmiş 16 karakterlik kodu döner; geçersizse ValueError."""
+    kod = temizle(girdi)
+    if len(kod) != 16 or any(c not in ALFABE for c in kod):
+        raise ValueError(f"Cihaz kodu geçersiz: {girdi!r}. 16 karakter olmalı (XXXX-XXXX-XXXX-XXXX).")
+    if kod == "X" * 16:
+        raise ValueError("Örnekteki XXXX-XXXX-XXXX-XXXX yerine müşterinin Ayna'da gördüğü cihaz kodunu yaz.")
+    return kod
+
+
+def bitis_hesapla(bugun: dt.date, gun: int | None, bitis: str | None) -> dt.date:
+    """--bitis verildiyse o tarih, yoksa bugün + gun. Geçersizse ValueError."""
+    try:
+        sonuc = dt.date.fromisoformat(bitis) if bitis else bugun + dt.timedelta(days=gun if gun is not None else 365)
+    except ValueError:
+        raise ValueError(f"Tarih YYYY-AA-GG biçiminde olmalı: {bitis!r}") from None
+    if sonuc < bugun:
+        raise ValueError(f"Bitiş tarihi geçmişte: {sonuc}")
+    if gun_sayisi(sonuc) > 0xFFFF:
+        raise ValueError("Bitiş tarihi çok ileri.")
+    return sonuc
+
+
+def csv_ekle(klasor: Path, bugun: dt.date, kod: str, bitis: dt.date, not_: str) -> Path:
+    csv_yolu = klasor / "lisanslar.csv"
+    yeni_dosya = not csv_yolu.exists()
+    with csv_yolu.open("a", newline="", encoding="utf-8-sig") as f:
+        w = csv.writer(f, delimiter=";")  # Türkçe Excel ; bekler
+        if yeni_dosya:
+            w.writerow(["uretim_tarihi", "cihaz_kodu", "bitis", "gun", "not"])
+        w.writerow([bugun.isoformat(), grupla(kod), bitis.isoformat(), (bitis - bugun).days, not_])
+    return csv_yolu
+
+
 def main() -> None:
     p = argparse.ArgumentParser(description="Ayna lisans anahtarı üretir.")
     p.add_argument("cihaz_kodu", nargs="?", help="Müşterinin Ayna'da gördüğü kod: XXXX-XXXX-XXXX-XXXX")
@@ -130,32 +168,16 @@ def main() -> None:
         print(f"Anahtar çifti hazır: {a.gizli / GIZLI_DOSYA}")
         return
 
-    kod = temizle(a.cihaz_kodu)
-    if len(kod) != 16 or any(c not in ALFABE for c in kod):
-        sys.exit(f"HATA: Cihaz kodu geçersiz: {a.cihaz_kodu!r}. 16 karakter olmalı (XXXX-XXXX-XXXX-XXXX).")
-    if kod == "X" * 16:
-        sys.exit("HATA: Örnekteki XXXX-XXXX-XXXX-XXXX yerine müşterinin Ayna'da gördüğü cihaz kodunu yaz.")
-
-    bugun = dt.datetime.now(dt.timezone.utc).date()
+    bugun = bugun_utc()
     try:
-        bitis = dt.date.fromisoformat(a.bitis) if a.bitis else bugun + dt.timedelta(days=a.gun)
-    except ValueError:
-        sys.exit(f"HATA: Tarih YYYY-AA-GG biçiminde olmalı: {a.bitis!r}")
-    if bitis < bugun:
-        sys.exit(f"HATA: Bitiş tarihi geçmişte: {bitis}")
-    if gun_sayisi(bitis) > 0xFFFF:
-        sys.exit("HATA: Bitiş tarihi çok ileri.")
+        kod = cihaz_kodunu_dogrula(a.cihaz_kodu)
+        bitis = bitis_hesapla(bugun, a.gun, a.bitis)
+    except ValueError as e:
+        sys.exit(f"HATA: {e}")
 
     anahtar = gizli_anahtar(a.gizli, a.yeni_anahtar)
     lisans = lisans_uret(anahtar, kod, bitis)
-
-    csv_yolu = a.gizli / "lisanslar.csv"
-    yeni_dosya = not csv_yolu.exists()
-    with csv_yolu.open("a", newline="", encoding="utf-8-sig") as f:
-        w = csv.writer(f, delimiter=";")  # Türkçe Excel ; bekler
-        if yeni_dosya:
-            w.writerow(["uretim_tarihi", "cihaz_kodu", "bitis", "gun", "not"])
-        w.writerow([bugun.isoformat(), grupla(kod), bitis.isoformat(), (bitis - bugun).days, a.not_])
+    csv_yolu = csv_ekle(a.gizli, bugun, kod, bitis, a.not_)
 
     print(f"Cihaz kodu : {grupla(kod)}")
     print(f"Bitiş      : {bitis.strftime('%d.%m.%Y')} ({(bitis - bugun).days} gün)")

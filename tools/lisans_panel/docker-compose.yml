@@ -1,0 +1,17 @@
+# Sunucuda /opt/ayna-lisans altında çalışır. Port dışarı açılmaz: yalnızca Caddy (aynı ağ) ulaşır.
+services:
+  lisans:
+    build: .
+    container_name: ayna_lisans
+    restart: unless-stopped
+    environment:
+      ACIK_ANAHTAR_HEX: ${ACIK_ANAHTAR_HEX:?ACIK_ANAHTAR_HEX .env dosyasında olmalı}
+    volumes:
+      - ./gizli:/gizli
+    networks:
+      - telefonkasasi_default
+    mem_limit: 128m
+
+networks:
+  telefonkasasi_default:
+    external: true
