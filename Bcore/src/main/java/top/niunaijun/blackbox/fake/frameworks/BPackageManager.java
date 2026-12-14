@@ -44,7 +44,11 @@ public class BPackageManager extends BlackManager<IBPackageManagerService> {
     
     
     private boolean shouldUseFallbackMode() {
-        return transactionThrottler.getFailureCount() >= 2 || !isServiceHealthy();
+        if (transactionThrottler.getFailureCount() >= 2) return true;
+        // Ayna: servis bu süreçte henüz oluşturulmadıysa önce oluştur. Yoksa ilk çağrı "sağlıksız" sayılıp
+        // ana sistemin paket yöneticisine düşüyordu (ör. GMS telefonda var diye kopyada da var sanılıyordu).
+        getService();
+        return !isServiceHealthy();
     }
 
     

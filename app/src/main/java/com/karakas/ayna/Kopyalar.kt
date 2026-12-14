@@ -76,7 +76,8 @@ class KopyaDeposu(private val ctx: Context) {
      * kopyalar "Google Play hizmetlerini edinin" der. Telefonda yoksa ya da kurulamazsa kopya yine açılır.
      */
     private fun googleHizmetleriniHazirla(id: Int) {
-        if (!motor.isSupportGms || motor.isInstallGms(id)) return
+        if (!motor.isSupportGms) { AynaLog.bilgi("Kopya", "Telefonda Google hizmetleri yok, kopya $id"); return }
+        if (motor.isInstallGms(id)) return
         runCatching { motor.installGms(id) }
             .onSuccess { r -> if (r.success) AynaLog.bilgi("Kopya", "Google hizmetleri kuruldu, kopya $id")
                               else AynaLog.hata("Kopya", "Google hizmetleri kurulamadı, kopya $id: ${r.msg}", null) }
