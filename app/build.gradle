@@ -17,11 +17,33 @@ android {
         ndk {
             abiFilters 'arm64-v8a'
         }
+        resValue "string", "app_name", "Ayna"
+    }
+
+    // İmza bilgileri repo dışındaki keystore'dan; keystore.properties .gitignore'da.
+    // Her sürüm AYNI keystore ile imzalanmalı: değişirse güncelleme kurulmaz ve tüm cihaz kodları değişir.
+    def imzaDosyasi = rootProject.file("keystore.properties")
+    def imza = new Properties()
+    if (imzaDosyasi.exists()) imzaDosyasi.withInputStream { imza.load(it) }
+    signingConfigs {
+        release {
+            if (imzaDosyasi.exists()) {
+                storeFile file(imza['storeFile'])
+                storePassword imza['storePassword']
+                keyAlias imza['keyAlias']
+                keyPassword imza['keyPassword']
+            }
+        }
     }
 
     buildTypes {
+        debug {
+            // Test sürümü müşteri sürümüyle yan yana kurulabilsin
+            applicationIdSuffix ".test"
+            resValue "string", "app_name", "Ayna Test"
+        }
         release {
-            signingConfig signingConfigs.debug // Aşama 6'da release keystore gelecek
+            signingConfig signingConfigs.release
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
