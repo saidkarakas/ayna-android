@@ -448,6 +448,11 @@ fun HakkindaEkrani(onGeri: () -> Unit, onLisanslar: () -> Unit) {
                 }
             )
             ListItem(
+                headlineContent = { Text("Kullanım koşulları") },
+                leadingContent = { Icon(Icons.Filled.Info, null) },
+                modifier = Modifier.clickable { adresAc(ctx, KOSULLAR_ADRESI) }
+            )
+            ListItem(
                 headlineContent = { Text("Açık kaynak lisansları") },
                 leadingContent = { Icon(Icons.Filled.Info, null) },
                 modifier = Modifier.clickable(onClick = onLisanslar)

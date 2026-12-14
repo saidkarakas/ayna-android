@@ -17,6 +17,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
+import androidx.compose.material3.Checkbox
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
@@ -31,12 +32,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalClipboardManager
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+
+const val KOSULLAR_ADRESI = "https://ayna.saidkarakas.com/#kosullar"
+
+fun adresAc(ctx: Context, adres: String) {
+    runCatching { ctx.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(adres))) }
+        .onFailure { Toast.makeText(ctx, "Tarayıcı açılamadı: $adres", Toast.LENGTH_LONG).show() }
+}
 
 fun whatsappAc(ctx: Context, mesaj: String) {
     runCatching {
@@ -52,6 +61,7 @@ fun LisansEkrani(durum: LisansDurumu.Gecersiz, onEtkinlesti: () -> Unit) {
     val cihazKodu = remember { Lisans.cihazKodu(ctx) }
     var anahtar by rememberSaveable { mutableStateOf("") }
     var hata by remember { mutableStateOf<String?>(null) }
+    var kosullarKabul by rememberSaveable { mutableStateOf(false) }
 
     Scaffold(topBar = { TopAppBar(title = { Text("Ayna") }) }) { ic ->
         Column(
@@ -92,12 +102,23 @@ fun LisansEkrani(durum: LisansDurumu.Gecersiz, onEtkinlesti: () -> Unit) {
                 isError = hata != null,
                 supportingText = hata?.let { { Text(it) } }
             )
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Checkbox(checked = kosullarKabul, onCheckedChange = { kosullarKabul = it })
+                Column {
+                    Text("Kullanım koşullarını okudum ve kabul ediyorum. Kopyaladığım uygulamaları ve hesapları kendi sorumluluğumda kullanırım.",
+                        style = MaterialTheme.typography.bodyMedium)
+                    TextButton(onClick = { adresAc(ctx, KOSULLAR_ADRESI) }) { Text("Koşulları oku") }
+                }
+            }
             Button(
                 onClick = {
                     hata = Lisans.etkinlestir(ctx, anahtar)
-                    if (hata == null) onEtkinlesti()
+                    if (hata == null) {
+                        AynaLog.bilgi("Lisans", "Kullanım koşulları kabul edildi")
+                        onEtkinlesti()
+                    }
                 },
-                enabled = anahtar.isNotBlank(),
+                enabled = anahtar.isNotBlank() && kosullarKabul,
                 modifier = Modifier.fillMaxWidth()
             ) { Text("Aktifleştir") }
 
