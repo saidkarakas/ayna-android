@@ -33,6 +33,7 @@ class KopyaDeposu(private val ctx: Context) {
         val sonuc = runCatching { motor.installPackageAsUser(paket, id) }
         // Motorun "başarılı" demesine tek başına güvenme: gerçekten kuruldu mu bak
         if (sonuc.getOrNull()?.success == true && motor.isInstalled(paket, id)) {
+            googleHizmetleriniHazirla(id)
             val kopya = Kopya(id, paket, ad, renk)
             kaydet(mevcut + kopya)
             AynaLog.bilgi("Kopya", "Eklendi: $paket, kopya $id")
@@ -64,9 +65,22 @@ class KopyaDeposu(private val ctx: Context) {
 
     /** Kopyayı başlatır; açılamazsa false. */
     suspend fun ac(k: Kopya): Boolean = withContext(Dispatchers.IO) {
+        googleHizmetleriniHazirla(k.id) // bu düzeltmeden önce eklenmiş kopyalar için
         runCatching { motor.launchApk(k.paket, k.id) }
             .onFailure { AynaLog.hata("Kopya", "Açılamadı: ${k.paket}, kopya ${k.id}", it) }
             .getOrDefault(false)
+    }
+
+    /**
+     * Motor, telefondaki Google Play hizmetlerini kopyanın alanına kendiliğinden koymaz; koyulmazsa
+     * kopyalar "Google Play hizmetlerini edinin" der. Telefonda yoksa ya da kurulamazsa kopya yine açılır.
+     */
+    private fun googleHizmetleriniHazirla(id: Int) {
+        if (!motor.isSupportGms || motor.isInstallGms(id)) return
+        runCatching { motor.installGms(id) }
+            .onSuccess { r -> if (r.success) AynaLog.bilgi("Kopya", "Google hizmetleri kuruldu, kopya $id")
+                              else AynaLog.hata("Kopya", "Google hizmetleri kurulamadı, kopya $id: ${r.msg}", null) }
+            .onFailure { AynaLog.hata("Kopya", "Google hizmetleri kurulamadı, kopya $id", it) }
     }
 
     private suspend fun guncelle(degistir: (List<Kopya>) -> List<Kopya>) {
