@@ -5,6 +5,7 @@ Gizli anahtar ve lisanslar.csv /gizli klasöründe (sunucuda /opt/ayna-lisans/gi
 Anahtar ÜRETMEZ: gizli anahtar yoksa ya da APK'daki açık anahtarla eşleşmiyorsa hiç açılmaz.
 """
 import csv
+import datetime as dt
 import html
 import os
 import sys
@@ -24,6 +25,7 @@ if lu.acik_anahtar_hex(ANAHTAR) != BEKLENEN_ACIK_ANAHTAR:
     sys.exit("Gizli anahtar, APK'daki açık anahtarla eşleşmiyor: panel açılmadı.")
 
 app = Flask(__name__)
+SURESIZ = dt.date(2099, 12, 31)  # Lisans.kt SURESIZ_GUN ile aynı gün
 
 SAYFA = """<!doctype html>
 <html lang="tr"><head><meta charset="utf-8">
@@ -68,6 +70,7 @@ FORM = """<form method="post" class="kart">
   <button type="button" class="ikincil" onclick="gun.value=30">30 gün</button>
   <button type="button" class="ikincil" onclick="gun.value=90">90 gün</button>
   <button type="button" class="ikincil" onclick="gun.value=365">1 yıl</button>
+  <button type="button" class="ikincil" onclick="bitis.value='2099-12-31'">Süresiz</button>
 </div>
 <label for="gun">Gün sayısı</label>
 <input id="gun" name="gun" type="number" min="0" max="3650" value="{gun}">
@@ -80,7 +83,7 @@ FORM = """<form method="post" class="kart">
 </form>"""
 
 SONUC = """<div class="kart">
-<b>Lisans hazır</b><br><small>{kod} · bitiş {bitis} ({gun} gün)</small>
+<b>Lisans hazır</b><br><small>{kod} · {sure}</small>
 <textarea id="anahtar" rows="6" readonly>{anahtar}</textarea>
 <div class="satir" style="margin-top:12px">
   <button type="button" onclick="navigator.clipboard.writeText(anahtar.value).then(()=>this.textContent='Kopyalandı ✓')">Kopyala</button>
@@ -131,10 +134,13 @@ def uret():
         return sayfa(degerler, hata=str(e))
     anahtar = lu.lisans_uret(ANAHTAR, kod, bitis)
     lu.csv_ekle(GIZLI, bugun, kod, bitis, degerler["not_"])
+    # 31.12.2099 ve sonrası uygulamada "Süresiz lisans" görünür
+    suresiz = bitis >= SURESIZ
     tarih = bitis.strftime("%d.%m.%Y")
-    mesaj = f"Ayna lisans anahtarınız ({tarih} tarihine kadar geçerli):\n\n{anahtar}"
-    sonuc = SONUC.format(kod=lu.grupla(kod), bitis=tarih, gun=(bitis - bugun).days,
-                         anahtar=anahtar, wp=quote(mesaj))
+    sure = "süresiz" if suresiz else f"bitiş {tarih} ({(bitis - bugun).days} gün)"
+    mesaj = (f"Ayna lisans anahtarınız ({'süresiz' if suresiz else tarih + ' tarihine kadar geçerli'}):"
+             f"\n\n{anahtar}")
+    sonuc = SONUC.format(kod=lu.grupla(kod), sure=sure, anahtar=anahtar, wp=quote(mesaj))
     return sayfa({"kod": "", "gun": 365, "bitis": "", "not_": ""}, sonuc=sonuc)
 
 

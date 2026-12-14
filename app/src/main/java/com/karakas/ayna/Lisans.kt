@@ -103,6 +103,12 @@ object Lisans {
         return Dogrulama.Tamam(bitis)
     }
 
+    /** 31.12.2099 ve sonrası bitişler "süresiz" sayılır (ömür boyu lisans). */
+    const val SURESIZ_GUN = 47481L
+
+    fun bitisYazisi(bitisGunu: Long): String =
+        if (bitisGunu >= SURESIZ_GUN) "Süresiz lisans" else "Lisans ${tarih(bitisGunu)} tarihine kadar geçerli"
+
     fun tarih(gun: Long): String =
         SimpleDateFormat("dd.MM.yyyy", Locale.US).apply { timeZone = TimeZone.getTimeZone("UTC") }.format(gun * GUN_MS)
 

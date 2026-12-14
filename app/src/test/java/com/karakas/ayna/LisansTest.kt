@@ -35,6 +35,12 @@ class LisansTest {
         assertEquals(Lisans.Dogrulama.Tamam(bitis), dogrula(elleYazilmis, cihaz = "abcd efgh jkmn pqrs"))
     }
 
+    @Test fun suresizLisansYazisi() {
+        assertEquals("31.12.2099", Lisans.tarih(Lisans.SURESIZ_GUN))
+        assertEquals("Süresiz lisans", Lisans.bitisYazisi(Lisans.SURESIZ_GUN))
+        assertEquals("Lisans 30.12.2099 tarihine kadar geçerli", Lisans.bitisYazisi(Lisans.SURESIZ_GUN - 1))
+    }
+
     @Test fun suresiDolmus() = hataMi(dogrula(lisans, bugun = bitis + 1), "süresi")
 
     @Test fun baskaCihaz() = hataMi(dogrula(baskaCihazinLisansi), "başka bir cihaz")

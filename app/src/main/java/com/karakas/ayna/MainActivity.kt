@@ -417,7 +417,7 @@ fun HakkindaEkrani(onGeri: () -> Unit, onLisanslar: () -> Unit) {
                 val lisans = remember { Lisans.durum(ctx) }
                 Text(
                     "Cihaz kodu: ${Lisans.cihazKodu(ctx)}" +
-                        if (lisans is LisansDurumu.Gecerli) "\nLisans ${Lisans.tarih(lisans.bitisGunu)} tarihine kadar geçerli" else "",
+                        if (lisans is LisansDurumu.Gecerli) "\n" + Lisans.bitisYazisi(lisans.bitisGunu) else "",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant
                 )
