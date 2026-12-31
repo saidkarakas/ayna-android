@@ -34,3 +34,4 @@ lisanslar.csv
 *.apk
 .hyperframes/
 *.mp4
+__pycache__/

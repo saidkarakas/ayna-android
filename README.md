@@ -3,7 +3,7 @@
 Telefondaki bir uygulamanın birden fazla kopyasını, her biri ayrı hesapla çalıştıran Android uygulaması.
 Paket: `com.karakas.ayna`. Sanallaştırma motoru [NewBlackbox](https://github.com/ALEX5402/NewBlackbox)
 (Apache 2.0) projesinden türetilmiş ve değiştirilmiştir; motorun özgün belgeleri `MOTOR-README.md` ve
-`MOTOR-DOCS.md` dosyalarında. Proje planı: `AYNA-PROJE.md`.
+`MOTOR-DOCS.md` dosyalarında.
 
 ## Gizli dosyalar (repoya ASLA girmez)
 
